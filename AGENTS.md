@@ -15,7 +15,7 @@ When PHP is unavailable on the host, use the Composer Docker image:
 docker run --rm -v "$PWD:/app" -w /app composer:2 install
 docker run --rm -v "$PWD:/app" -w /app composer:2 php tests/run.php
 docker run --rm -v "$PWD:/app" -w /app composer:2 sh -lc \
-  "find . \( -path ./vendor -o -path ./php/PHP-SQL-Parser \) -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l"
+  "find . -path ./vendor -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l"
 ```
 
 Run the focused regression suite after every behavior change and lint every project PHP file before handing off.
@@ -24,11 +24,9 @@ Tests must not require a live MySQL server.
 ## Architecture and conventions
 
 - `index.php` accepts input; `parse.php` owns HTTP validation and the ZIP response.
-- `SchemaParser` is the only place that interprets parser output. Keep table/column identifier validation there.
-- `ApplicationGenerator` renders files in memory and builds archives with `ZipArchive`. Do not restore shell-based
-  `mkdir`, `zip`, or cleanup commands.
-- The root CRUD PHP files are templates, not the running generator. A change to generated behavior usually belongs
-  in those templates and needs a render assertion in `tests/run.php`.
+- `src/SchemaParser.php` (`SchemaParser`) is the only place that interprets parser output. Keep table/column identifier validation there.
+- `src/ApplicationGenerator.php` (`ApplicationGenerator`) renders files in memory and builds archives with `ZipArchive`. Do not restore shell-based `mkdir`, `zip`, or cleanup commands.
+- The root CRUD PHP files (`config.php`, `new.php`, `list.php`, `edit.php`, `delete.php`) are templates, not the running generator. A change to generated behavior usually belongs in those templates and needs a render assertion in `tests/run.php`.
 - Every placeholder must use the `{{NAME}}` form and must be replaced by `ApplicationGenerator::render()`.
 - Generated database values must use prepared statements. Generated HTML values must pass through `e()`.
 - Maintain PHP 7.4 compatibility unless the documented minimum is intentionally changed in the same change set.
@@ -46,7 +44,7 @@ Tests must not require a live MySQL server.
 ## Dependency and generated-file hygiene
 
 - Manage `greenlion/php-sql-parser` through the root `composer.json` and `composer.lock`.
-- Never edit `vendor/` or copy dependency source into `php/`.
+- Never edit `vendor/` or copy dependency source into the repository.
 - Do not commit generated ZIP files, temporary `make/` content, or credentials.
 - Do not put real database credentials into `config.php`; it is shipped as a template.
 
